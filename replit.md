@@ -2,7 +2,7 @@
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+pnpm workspace monorepo using TypeScript. Music Together — a Vietnamese real-time collaborative YouTube music listening app.
 
 ## Stack
 
@@ -15,6 +15,42 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+- **Auth**: Clerk (Google OAuth + guest mode)
+- **WebSocket**: ws library
+- **Frontend**: React + Vite + TailwindCSS + Wouter + TanStack Query
+
+## Artifacts
+
+### music-together (web)
+- React + Vite frontend at `/`
+- Port: 22338
+- Vietnamese UI with vintage warm parchment theme
+- Peach blossom click effect
+- Guest mode + Clerk OAuth
+
+### api-server (api)
+- Express 5 backend at `/api`, `/ws`, `/__clerk`
+- Port: 8080
+- Routes: `/api/rooms`, `/api/youtube/search`, `/api/youtube/video/:id`
+- WebSocket at `/ws` for real-time sync
+- Clerk proxy at `/__clerk`
+
+## Key Features
+
+- Real-time synchronized YouTube playback via WebSocket
+- Room creation / joining (4-char code or link)
+- Shared playlist with host / democracy control modes
+- Live chat with emoji picker
+- Daily streak system with freeze slots
+- Repeat/shuffle modes
+- Share room with QR code
+- Screenshot room card (html-to-image)
+
+## Database Tables
+
+- `rooms` — id, host_name, room_name, created_at
+- `room_sessions` — room_id, session_date (for streak tracking)
+- `room_streak_freezes` — room_id, frozen_date (auto-applied freeze slots)
 
 ## Key Commands
 
