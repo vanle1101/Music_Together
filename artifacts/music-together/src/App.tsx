@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/reac
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ClerkProvider, SignIn, SignUp, useClerk } from "@clerk/react";
+import { ClerkUserAdapter, GuestUserAdapter } from "@/lib/user-context";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Room from "@/pages/room";
@@ -76,9 +77,7 @@ function stripBase(path: string): string {
     : path;
 }
 
-if (!clerkPubKey) {
-  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY");
-}
+const CLERK_ENABLED = typeof clerkPubKey === "string" && clerkPubKey.startsWith("pk_");
 
 const clerkAppearance = {
   options: {
@@ -196,20 +195,39 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/sign-in/*?" component={SignInPage} />
-      <Route path="/sign-up/*?" component={SignUpPage} />
+      {CLERK_ENABLED && <Route path="/sign-in/*?" component={SignInPage} />}
+      {CLERK_ENABLED && <Route path="/sign-up/*?" component={SignUpPage} />}
       <Route path="/room/:roomId" component={Room} />
       <Route component={NotFound} />
     </Switch>
   );
 }
 
+function AppShell() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <BlossomEffect />
+        <Router />
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
 function ClerkProviderWithRoutes() {
   const [, setLocation] = useLocation();
+  if (!CLERK_ENABLED) {
+    return (
+      <GuestUserAdapter>
+        <AppShell />
+      </GuestUserAdapter>
+    );
+  }
   return (
     <ClerkProvider
-      publishableKey={clerkPubKey}
-      proxyUrl={clerkProxyUrl}
+      publishableKey={clerkPubKey!}
+      proxyUrl={clerkProxyUrl || undefined}
       appearance={clerkAppearance}
       localization={{
         signIn: {
@@ -228,14 +246,16 @@ function ClerkProviderWithRoutes() {
       routerPush={(to) => setLocation(stripBase(to))}
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
-      <QueryClientProvider client={queryClient}>
-        <ClerkQueryClientCacheInvalidator />
-        <TooltipProvider>
-          <BlossomEffect />
-          <Router />
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
+      <ClerkUserAdapter>
+        <QueryClientProvider client={queryClient}>
+          <ClerkQueryClientCacheInvalidator />
+          <TooltipProvider>
+            <BlossomEffect />
+            <Router />
+            <Toaster />
+          </TooltipProvider>
+        </QueryClientProvider>
+      </ClerkUserAdapter>
     </ClerkProvider>
   );
 }

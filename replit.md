@@ -15,7 +15,7 @@ pnpm workspace monorepo using TypeScript. Music Together — a Vietnamese real-t
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
-- **Auth**: Clerk (Google OAuth + guest mode)
+- **Auth**: Clerk (optional — Google OAuth when `CLERK_PUBLISHABLE_KEY` secret is set, guest-only mode when not set)
 - **WebSocket**: ws library
 - **Frontend**: React + Vite + TailwindCSS + Wouter + TanStack Query
 

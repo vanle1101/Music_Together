@@ -3,7 +3,7 @@ import { useParams, useLocation } from "wouter";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { Track, ChatMessage } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
-import { useUser } from "@clerk/react";
+import { useAppUser } from "@/lib/user-context";
 import { Button } from "@/components/ui/button";
 import { YoutubePlayer } from "@/components/youtube-player";
 import { PlayerControls } from "@/components/player-controls";
@@ -649,7 +649,16 @@ export default function Room() {
   const roomId = params.roomId as string;
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const { user, isLoaded: clerkLoaded } = useUser();
+  const { user, isLoaded: clerkLoaded } = useAppUser();
+  const [clerkTimedOut, setClerkTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (clerkLoaded) return;
+    const timer = setTimeout(() => setClerkTimedOut(true), 4000);
+    return () => clearTimeout(timer);
+  }, [clerkLoaded]);
+
+  const clerkReady = clerkLoaded || clerkTimedOut;
 
   const [userName, setUserName] = useState<string | null>(null);
   const [volume, setVolume] = useState(80);
@@ -697,7 +706,7 @@ export default function Room() {
   const [streakData, setStreakData] = useState<{ streak: number; freezesAvailable: number; freezesUsed: number }>({ streak: 0, freezesAvailable: 0, freezesUsed: 0 });
 
   useEffect(() => {
-    if (!clerkLoaded) return;
+    if (!clerkReady) return;
     if (user) {
       // Signed in with Clerk — use their name and avatar
       const clerkName = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.emailAddresses[0]?.emailAddress || "Khách";
@@ -713,7 +722,7 @@ export default function Room() {
         ?? sessionStorage.getItem("music-together-avatar");
       if (av) setMyAvatarUrl(av);
     }
-  }, [clerkLoaded, user, setLocation]);
+  }, [clerkReady, user, setLocation]);
 
   const { data: _roomInfo, isLoading: isLoadingRoom, error: roomError } = useGetRoom(roomId, {
     query: { enabled: !!roomId, queryKey: getGetRoomQueryKey(roomId) }
@@ -807,7 +816,7 @@ export default function Room() {
     prevChatLenRef.current = newLen;
   }, [chatMessages.length, fullscreen, fsChatOpen, fsChatMinimized]);
 
-  if (!clerkLoaded || isLoadingRoom || !userName) return (
+  if (!clerkReady || isLoadingRoom || !userName) return (
     <div className="min-h-screen w-full flex items-center justify-center bg-background">
       <Loader2 className="w-8 h-8 animate-spin text-primary" />
     </div>

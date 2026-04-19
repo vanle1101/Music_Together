@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Music, Clock, ArrowRight, X, Camera, LogOut } from "lucide-react";
-import { useUser, useClerk } from "@clerk/react";
+import { useAppUser } from "@/lib/user-context";
 
 interface RecentRoom {
   id: string;
@@ -65,8 +65,7 @@ function AvatarCircle({ url, name, size = 88, onClick }: { url?: string; name: s
 
 export default function Home() {
   const [, setLocation] = useLocation();
-  const { user, isLoaded } = useUser();
-  const { signOut } = useClerk();
+  const { user, isLoaded, signOut, clerkEnabled } = useAppUser();
 
   /* ── Name & avatar ── */
   const isSignedIn = isLoaded && !!user;
@@ -247,7 +246,7 @@ export default function Home() {
               )}
 
               {/* Auth status */}
-              {isLoaded && (
+              {isLoaded && clerkEnabled && (
                 isSignedIn ? (
                   /* Signed-in with Google badge */
                   <div className="flex items-center gap-2 bg-primary/5 border border-primary/15 rounded-2xl px-4 py-2 text-xs">

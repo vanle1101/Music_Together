@@ -1,21 +1,55 @@
-import { createProxyMiddleware, type Options } from "http-proxy-middleware";
+/**
+ * Clerk Frontend API Proxy Middleware
+ *
+ * Proxies Clerk Frontend API requests through your domain, enabling Clerk
+ * authentication on custom domains and .replit.app deployments without
+ * requiring CNAME DNS configuration.
+ *
+ * IMPORTANT:
+ * - Only active in production (Clerk proxying doesn't work for dev instances)
+ * - Must be mounted BEFORE express.json() middleware
+ */
+
+import { createProxyMiddleware } from "http-proxy-middleware";
 import type { RequestHandler } from "express";
 
-export const CLERK_PROXY_PATH = "/__clerk";
-
-const CLERK_API_BASE = "https://clerk.accounts.dev";
+const CLERK_FAPI = "https://frontend-api.clerk.dev";
+export const CLERK_PROXY_PATH = "/api/__clerk";
 
 export function clerkProxyMiddleware(): RequestHandler {
-  const opts: Options = {
-    target: CLERK_API_BASE,
+  // Only run proxy in production — Clerk proxying doesn't work for dev instances
+  if (process.env.NODE_ENV !== "production") {
+    return (_req, _res, next) => next();
+  }
+
+  const secretKey = process.env.CLERK_SECRET_KEY;
+  if (!secretKey) {
+    return (_req, _res, next) => next();
+  }
+
+  return createProxyMiddleware({
+    target: CLERK_FAPI,
     changeOrigin: true,
-    pathRewrite: { [`^${CLERK_PROXY_PATH}`]: "" },
+    pathRewrite: (path: string) =>
+      path.replace(new RegExp(`^${CLERK_PROXY_PATH}`), ""),
     on: {
-      error(err, _req, res: any) {
-        console.error("[ClerkProxy] error:", err.message);
-        res.status?.(502)?.json?.({ error: "Clerk proxy error" });
+      proxyReq: (proxyReq, req) => {
+        const protocol = req.headers["x-forwarded-proto"] || "https";
+        const host = req.headers.host || "";
+        const proxyUrl = `${protocol}://${host}${CLERK_PROXY_PATH}`;
+
+        proxyReq.setHeader("Clerk-Proxy-Url", proxyUrl);
+        proxyReq.setHeader("Clerk-Secret-Key", secretKey);
+
+        const xff = req.headers["x-forwarded-for"];
+        const clientIp =
+          (Array.isArray(xff) ? xff[0] : xff)?.split(",")[0]?.trim() ||
+          req.socket?.remoteAddress ||
+          "";
+        if (clientIp) {
+          proxyReq.setHeader("X-Forwarded-For", clientIp);
+        }
       },
     },
-  };
-  return createProxyMiddleware(opts) as unknown as RequestHandler;
+  }) as RequestHandler;
 }
