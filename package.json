@@ -1,0 +1,25 @@
+{
+  "name": "music-together",
+  "version": "1.0.0",
+  "description": "A real-time social listening platform for synchronized YouTube playback and chat.",
+  "license": "MIT",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @workspace/api-server --filter @workspace/music-together dev",
+    "dev:api": "pnpm --filter @workspace/api-server dev",
+    "dev:web": "pnpm --filter @workspace/music-together dev",
+    "build": "pnpm run typecheck && pnpm -r --if-present run build",
+    "db:push": "pnpm --filter @workspace/db push",
+    "generate:api": "pnpm --filter @workspace/api-spec codegen",
+    "typecheck:libs": "tsc --build",
+    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --if-present run typecheck"
+  },
+  "private": true,
+  "devDependencies": {
+    "typescript": "~5.9.2",
+    "prettier": "^3.8.1"
+  }
+}
